@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>APK Manager — POS Distribution</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F6F3;
+  --surface:#FFFFFF;
+  --border:#E4E2DC;
+  --border-mid:#C8C5BC;
+  --text:#1A1916;
+  --muted:#6B6860;
+  --hint:#A8A59E;
+  --purple:#534AB7;
+  --purple-light:#EEEDFE;
+  --purple-mid:#AFA9EC;
+  --purple-dark:#3C3489;
+  --teal:#1D9E75;
+  --teal-light:#E1F5EE;
+  --amber:#BA7517;
+  --amber-light:#FAEEDA;
+  --coral:#D85A30;
+  --coral-light:#FAECE7;
+  --red:#E24B4A;
+  --red-light:#FCEBEB;
+  --green:#3B6D11;
+  --green-light:#EAF3DE;
+  --radius:8px;
+  --radius-lg:12px;
+}
+
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;min-height:100vh}
+
+.layout{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:224px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.logo-area{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+.logo-row{display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;border-radius:7px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:14px;height:14px;fill:white}
+.logo-name{font-size:13px;font-weight:600;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--hint);margin-top:1px}
+.nav{padding:10px 10px;flex:1}
+.nav-section{font-size:9px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.08em;padding:10px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--radius);cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;margin-bottom:1px;font-weight:500}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--purple-light);color:var(--purple-dark)}
+.nav-icon{width:15px;height:15px;flex-shrink:0}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{height:54px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:12px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;color:var(--text);flex:1}
+.content{flex:1;overflow-y:auto;padding:24px}
+.screen{display:none}
+.screen.active{display:block}
+
+/* COMPONENTS */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;letter-spacing:.02em}
+.badge-purple{background:var(--purple-light);color:var(--purple-dark)}
+.badge-green{background:var(--green-light);color:var(--green)}
+.badge-red{background:var(--red-light);color:#791F1F}
+.badge-amber{background:var(--amber-light);color:#633806}
+.badge-gray{background:#F1EFE8;color:var(--muted)}
+.badge-teal{background:var(--teal-light);color:#085041}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);border:1px solid var(--border-mid);background:transparent;font-size:12px;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;font-family:'Sora',sans-serif}
+.btn:hover{background:var(--bg);border-color:var(--muted)}
+.btn-primary{background:var(--purple);color:white;border-color:var(--purple)}
+.btn-primary:hover{background:var(--purple-dark);border-color:var(--purple-dark)}
+.btn:disabled{opacity:.4;cursor:default;pointer-events:none}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-title{font-size:13px;font-weight:600;color:var(--text);flex:1}
+.card-body{padding:18px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.stat-label{font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+.stat-sub{font-size:11px;color:var(--hint);margin-top:4px}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;padding:0 0 10px;border-bottom:1px solid var(--border)}
+td{padding:11px 0;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+
+.apk-icon{width:30px;height:30px;border-radius:7px;background:var(--purple-light);display:flex;align-items:center;justify-content:center}
+.apk-icon svg{width:14px;height:14px;fill:var(--purple)}
+.apk-name{font-size:12px;font-weight:600;color:var(--text)}
+.apk-pkg{font-size:10px;color:var(--hint);margin-top:1px;font-family:'IBM Plex Mono',monospace}
+
+.version-chip{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;font-family:'IBM Plex Mono',monospace}
+.chip-latest{background:var(--teal-light);color:#085041}
+.chip-old{background:var(--amber-light);color:#633806}
+.chip-blocked{background:var(--red-light);color:#791F1F}
+
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px}
+.dot-green{background:var(--teal)}
+.dot-amber{background:var(--amber)}
+.dot-red{background:var(--red)}
+
+.flow-step{display:flex;gap:12px;padding:11px;border-radius:var(--radius);cursor:pointer;transition:background .15s}
+.flow-step:hover{background:var(--bg)}
+.step-num{width:26px;height:26px;border-radius:50%;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-num.done{background:var(--teal-light);color:var(--teal)}
+.step-num.danger{background:var(--red-light);color:var(--red)}
+.step-num.neutral{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.step-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px}
+.step-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.step-meta{font-size:10px;color:var(--hint);margin-top:3px}
+
+.mono{font-family:'IBM Plex Mono',monospace}
+.code-block{background:#1A1916;border-radius:var(--radius-lg);padding:16px;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.8;color:#C2BFB5;margin-top:10px}
+.code-block .k{color:#AFA9EC}
+.code-block .v{color:#9FE1CB}
+.code-block .ok{color:#5DCAA5;font-weight:600}
+.code-block .err{color:#F0997B}
+.code-block .dim{color:#5F5E5A}
+
+.security-layer{display:flex;align-items:flex-start;gap:14px;padding:14px;border-radius:var(--radius);margin-bottom:10px;border:1px solid var(--border)}
+.sec-icon{width:34px;height:34px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-title{font-size:12px;font-weight:600;color:var(--text)}
+.sec-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.detail-row:last-child{border:none}
+.dl{color:var(--muted)}
+.dv{color:var(--text);font-weight:600}
+
+.wave-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.wave-row:last-child{border:none}
+.wave-label{font-size:11px;font-weight:600;color:var(--text);width:60px;flex-shrink:0;font-family:'IBM Plex Mono',monospace}
+.wave-track{flex:1;height:5px;background:var(--bg);border-radius:3px;overflow:hidden}
+.wave-fill{height:100%;border-radius:3px}
+.wave-count{font-size:11px;color:var(--muted);width:48px;text-align:right;flex-shrink:0}
+
+.alert{border-radius:var(--radius);padding:10px 14px;font-size:11px;line-height:1.5;margin-bottom:12px}
+.alert-danger{background:var(--red-light);color:#791F1F}
+.alert-warning{background:var(--amber-light);color:#633806}
+.alert-success{background:var(--teal-light);color:#085041}
+.alert-info{background:var(--purple-light);color:var(--purple-dark)}
+
+/* UPLOAD STEPPER */
+.stepper{display:flex;align-items:flex-start;gap:0;margin-bottom:24px}
+.pip-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.pip{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border-mid);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--hint);transition:all .2s;position:relative;z-index:1;flex-shrink:0}
+.pip.active{background:var(--purple);border-color:var(--purple);color:white;box-shadow:0 0 0 4px var(--purple-light)}
+.pip.done{background:var(--purple);border-color:var(--purple);color:white}
+.pip-txt{font-size:9px;font-weight:600;color:var(--hint);text-align:center;line-height:1.3;transition:color .2s}
+.pip-txt.active{color:var(--purple);font-weight:600}
+.pip-txt.done{color:var(--muted)}
+.pip-line{flex:1;height:1.5px;background:var(--border);margin-top:-13px;position:relative;z-index:0;transition:background .3s}
+.pip-line.done{background:var(--purple)}
+
+.upload-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.upload-panel-hdr{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.step-badge{width:22px;height:22px;border-radius:50%;background:var(--purple);color:white;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.upload-body{padding:20px}
+
+.drop-zone{border:1.5px dashed var(--border-mid);border-radius:var(--radius-lg);padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+.drop-zone:hover,.drop-zone.hover{border-color:var(--purple);background:var(--purple-light)}
+.drop-zone.ready{border-color:var(--teal);background:var(--teal-light);border-style:solid}
+
+.form-row{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;display:block}
+.form-input{width:100%;padding:8px 12px;border:1px solid var(--border-mid);border-radius:var(--radius);font-size:12px;color:var(--text);background:var(--surface);font-family:'Sora',sans-serif;outline:none;transition:border-color .15s}
+.form-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--purple-light)}
+.form-select{width:100%;padding:8px 12px;border:1px solid var(--border-mid);border-radius:var(--radius);font-size:12px;color:var(--text);background:var(--surface);font-family:'Sora',sans-serif;outline:none;cursor:pointer}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.toggle-row{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius);margin-bottom:10px;cursor:pointer}
+.tog{width:34px;height:18px;border-radius:9px;background:var(--border-mid);position:relative;transition:background .2s;flex-shrink:0;margin-top:2px}
+.tog.on{background:var(--purple)}
+.tok{position:absolute;top:2px;left:2px;width:14px;height:14px;background:white;border-radius:50%;transition:transform .2s}
+.tog.on .tok{transform:translateX(16px)}
+
+.review-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.review-row:last-child{border:none}
+.rl{color:var(--muted)}
+.rv{color:var(--text);font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.rv.plain{font-family:'Sora',sans-serif;font-size:12px}
+
+.progress-track{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin:10px 0 5px}
+.progress-fill{height:100%;background:var(--purple);border-radius:3px;transition:width .4s}
+
+.success-circle{width:50px;height:50px;border-radius:50%;background:var(--teal-light);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.tip-box{background:var(--purple-light);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:11px;color:var(--purple-dark);line-height:1.5}
+
+/* ROLLOUT */
+.wave-card{flex:1;padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border)}
+.wave-card.active-wave{border-color:var(--purple);border-width:1.5px}
+
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo-area">
+      <div class="logo-row">
+        <div class="logo-mark">
+          <svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        </div>
+        <div>
+          <div class="logo-name">APK Manager</div>
+          <div class="logo-sub">POS Distribution System</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="show('dashboard',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-section">Manage</div>
+      <div class="nav-item" onclick="show('apps',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h10a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1zm0 1v10h10V3H3zm2 2h6v1H5V5zm0 2.5h6v1H5v-1zm0 2.5h4v1H5v-1z"/></svg>
+        App registry
+      </div>
+      <div class="nav-item" onclick="show('upload',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l4 4H9v5H7V5H4L8 1zM2 12h12v2H2v-2z"/></svg>
+        Upload version
+      </div>
+      <div class="nav-item" onclick="show('register',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2v12M2 8h12"/></svg>
+        Register app
+      </div>
+      <div class="nav-item" onclick="show('terminals',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="3" width="14" height="9" rx="1.5"/><path d="M5 13h6l.5 1.5h-7L5 13z"/></svg>
+        Terminals
+      </div>
+      <div class="nav-section">Distribution</div>
+      <div class="nav-item" onclick="show('keyexchange',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="8" r="3"/><path d="M9 8h6M13 6l2 2-2 2"/></svg>
+        Key exchange
+      </div>
+      <div class="nav-item" onclick="show('rollout',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 8h14M8 1l3 3H5l3-3zM8 15l-3-3h6l-3 3z"/></svg>
+        Rollout
+      </div>
+      <div class="nav-item" onclick="show('security',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1L2 4v4c0 3.3 2.5 6.4 6 7 3.5-.6 6-3.7 6-7V4L8 1z"/></svg>
+        Security
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+      <span class="badge badge-purple">v2.4.0 live</span>
+      <button class="btn btn-primary" onclick="show('upload',document.querySelectorAll('.nav-item')[3])">+ New version</button>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="screen active" id="screen-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Total APKs</div><div class="stat-value">12</div><div class="stat-sub">4 categories</div></div>
+          <div class="stat-card"><div class="stat-label">Active terminals</div><div class="stat-value">1,847</div><div class="stat-sub">38 offline</div></div>
+          <div class="stat-card"><div class="stat-label">Up to date</div><div class="stat-value" style="color:var(--teal)">91%</div><div class="stat-sub">1,681 terminals</div></div>
+          <div class="stat-card"><div class="stat-label">Needs action</div><div class="stat-value" style="color:var(--red)">23</div><div class="stat-sub">Below minimum</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent activity</span><span class="badge badge-teal">live</span></div>
+            <div class="card-body" style="padding:4px 12px">
+              <div class="flow-step"><div class="step-num done">✓</div><div><div class="step-title">T-00291 checked in</div><div class="step-desc">Running 1.2.1 — optional update offered</div><div class="step-meta">2 min ago</div></div></div>
+              <div class="flow-step"><div class="step-num danger">!</div><div><div class="step-title">T-00847 blocked</div><div class="step-desc">Version 1.0.0 below minimum — forced update</div><div class="step-meta">5 min ago</div></div></div>
+              <div class="flow-step"><div class="step-num done">✓</div><div><div class="step-title">APK v2.4.0 deployed</div><div class="step-desc">Wave 1 started — 180 pilot terminals</div><div class="step-meta">1 hr ago</div></div></div>
+              <div class="flow-step"><div class="step-num done">✓</div><div><div class="step-title">Checksum verified</div><div class="step-desc">com.company.pos v2.4.0 — SHA256 matched</div><div class="step-meta">1 hr ago</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Version distribution — POS Core</span></div>
+            <div class="card-body">
+              <div class="wave-row"><div class="wave-label">v2.4.0</div><div class="wave-track"><div class="wave-fill" style="width:10%;background:var(--purple)"></div></div><div class="wave-count" style="color:var(--purple);font-weight:600">180</div></div>
+              <div class="wave-row"><div class="wave-label">v2.3.1</div><div class="wave-track"><div class="wave-fill" style="width:72%;background:var(--teal)"></div></div><div class="wave-count">1,328</div></div>
+              <div class="wave-row"><div class="wave-label">v2.2.0</div><div class="wave-track"><div class="wave-fill" style="width:13%;background:var(--amber)"></div></div><div class="wave-count" style="color:var(--amber)">239</div></div>
+              <div class="wave-row"><div class="wave-label">v1.0.0</div><div class="wave-track"><div class="wave-fill" style="width:1%;background:var(--red)"></div></div><div class="wave-count" style="color:var(--red)">23</div></div>
+              <div class="alert alert-danger" style="margin-top:14px;margin-bottom:0"><strong>23 terminals blocked</strong> — v1.0.0 is below minimum (v2.0.0). Force update pending.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- APP REGISTRY -->
+      <div class="screen" id="screen-apps">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Registered applications</span><button class="btn" onclick="show('register',document.querySelectorAll('.nav-item')[4])">+ Register app</button></div>
+          <div class="card-body" style="padding:0 18px">
+            <table>
+              <tr><th style="width:34px"></th><th>App</th><th>Category</th><th>Latest</th><th>Min supported</th><th>Update type</th><th>Terminals</th></tr>
+              <tr>
+                <td><div class="apk-icon"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2"/></svg></div></td>
+                <td><div class="apk-name">POS Core</div><div class="apk-pkg">com.company.pos</div></td>
+                <td><span class="badge badge-purple">Core POS</span></td>
+                <td><span class="version-chip chip-latest">v2.4.0</span></td>
+                <td><span class="version-chip chip-old">v2.0.0</span></td>
+                <td><span class="badge badge-red">Mandatory</span></td>
+                <td>1,847</td>
+              </tr>
+              <tr>
+                <td><div class="apk-icon" style="background:var(--teal-light)"><svg viewBox="0 0 16 16" fill="var(--teal)"><circle cx="8" cy="8" r="5"/></svg></div></td>
+                <td><div class="apk-name">Payment SDK</div><div class="apk-pkg">com.company.payment</div></td>
+                <td><span class="badge badge-purple">Core POS</span></td>
+                <td><span class="version-chip chip-latest">v1.9.2</span></td>
+                <td><span class="version-chip chip-old">v1.8.0</span></td>
+                <td><span class="badge badge-red">Mandatory</span></td>
+                <td>1,847</td>
+              </tr>
+              <tr>
+                <td><div class="apk-icon" style="background:var(--amber-light)"><svg viewBox="0 0 16 16" fill="var(--amber)"><path d="M8 2l1.8 3.6L14 6.4l-3 2.9.7 4.1L8 11.4l-3.7 1.9.7-4.1-3-2.9 4.2-.8z"/></svg></div></td>
+                <td><div class="apk-name">Printer Service</div><div class="apk-pkg">com.company.printer</div></td>
+                <td><span class="badge badge-amber">Peripheral</span></td>
+                <td><span class="version-chip chip-latest">v3.1.0</span></td>
+                <td><span class="version-chip chip-old">v2.5.0</span></td>
+                <td><span class="badge badge-gray">Optional</span></td>
+                <td>924</td>
+              </tr>
+              <tr>
+                <td><div class="apk-icon" style="background:var(--green-light)"><svg viewBox="0 0 16 16" fill="var(--green)"><path d="M4 2h8l2 4-6 8-6-8z"/></svg></div></td>
+                <td><div class="apk-name">Firmware Companion</div><div class="apk-pkg">com.company.firmware</div></td>
+                <td><span class="badge badge-green">Firmware</span></td>
+                <td><span class="version-chip chip-latest">v5.0.1</span></td>
+                <td><span class="version-chip chip-old">v4.0.0</span></td>
+                <td><span class="badge badge-red">Mandatory</span></td>
+                <td>1,847</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPLOAD -->
+      <div class="screen" id="screen-upload">
+        <div style="max-width:620px">
+          <div class="stepper" id="stepper">
+            <div class="pip-wrap"><div class="pip active" id="pip0">1</div><div class="pip-txt active" id="lbl0">File</div></div>
+            <div class="pip-line" id="line0"></div>
+            <div class="pip-wrap"><div class="pip" id="pip1">2</div><div class="pip-txt" id="lbl1">App</div></div>
+            <div class="pip-line" id="line1"></div>
+            <div class="pip-wrap"><div class="pip" id="pip2">3</div><div class="pip-txt" id="lbl2">Version</div></div>
+            <div class="pip-line" id="line2"></div>
+            <div class="pip-wrap"><div class="pip" id="pip3">4</div><div class="pip-txt" id="lbl3">Rules</div></div>
+            <div class="pip-line" id="line3"></div>
+            <div class="pip-wrap"><div class="pip" id="pip4">5</div><div class="pip-txt" id="lbl4">Review</div></div>
+            <div class="pip-line" id="line4"></div>
+            <div class="pip-wrap"><div class="pip" id="pip5">6</div><div class="pip-txt" id="lbl5">Publish</div></div>
+          </div>
+
+          <div class="upload-panel">
+
+            <!-- Step 1 -->
+            <div id="us0">
+              <div class="upload-panel-hdr"><div class="step-badge">1</div><span class="card-title">Select your APK file</span></div>
+              <div class="upload-body">
+                <div class="tip-box"><strong>Before you start:</strong> make sure the APK has been tested in staging and signed with your production certificate.</div>
+                <div class="drop-zone" id="dz" onclick="simDrop()">
+                  <div id="dz-icon" style="width:36px;height:36px;border-radius:8px;background:var(--purple-light);margin:0 auto 10px;display:flex;align-items:center;justify-content:center">
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="var(--purple)"><path d="M8 1l4 4H9v5H7V5H4L8 1zM2 12h12v2H2v-2z"/></svg>
+                  </div>
+                  <div style="font-size:13px;font-weight:600;color:var(--text)" id="dz-title">Drop APK file here, or click to browse</div>
+                  <div style="font-size:11px;color:var(--hint);margin-top:4px" id="dz-sub">.apk only · max 500 MB</div>
+                </div>
+                <div id="file-ready" style="display:none;margin-top:12px">
+                  <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg);border-radius:var(--radius)">
+                    <div style="width:30px;height:30px;border-radius:6px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--teal)"><path d="M3 2h7l4 4v8H3V2zm7 0v4h4"/></svg>
+                    </div>
+                    <div style="flex:1"><div style="font-size:12px;font-weight:600">pos-core-v2.4.1.apk</div><div style="font-size:11px;color:var(--hint)">48.3 MB · ready</div></div>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round"><polyline points="3 8 6 11 13 4"/></svg>
+                  </div>
+                </div>
+                <div class="nav-row"><span style="font-size:11px;color:var(--hint)">Step 1 of 6</span><button class="btn btn-primary" id="b0" onclick="uNext()" disabled>Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div id="us1" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">2</div><span class="card-title">Which app is this for?</span></div>
+              <div class="upload-body">
+                <div class="tip-box"><strong>Already registered?</strong> Select the existing app. Only register new if this package name has never been uploaded before.</div>
+                <div class="form-row">
+                  <label class="form-label">Select existing application</label>
+                  <select class="form-select" id="app-sel" onchange="chk2()">
+                    <option value="">— choose an app —</option>
+                    <option value="pos">POS Core · com.company.pos</option>
+                    <option value="pay">Payment SDK · com.company.payment</option>
+                    <option value="print">Printer Service · com.company.printer</option>
+                  </select>
+                </div>
+                <div style="text-align:center;margin:10px 0;font-size:11px;color:var(--hint)">— or register a new one —</div>
+                <div class="form-row">
+                  <label class="form-label">New package name</label>
+                  <input class="form-input" id="pkg" placeholder="com.company.newapp" oninput="chk2()"/>
+                </div>
+                <div class="nav-row"><button class="btn" onclick="uBack()">← Back</button><button class="btn btn-primary" id="b1" onclick="uNext()" disabled>Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div id="us2" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">3</div><span class="card-title">Version details</span></div>
+              <div class="upload-body">
+                <div class="tip-box"><strong>Version code</strong> must always be higher than the previous one — it's how the system compares versions numerically.</div>
+                <div class="two-col form-row">
+                  <div><label class="form-label">Version name (human-readable)</label><input class="form-input" id="vn" placeholder="e.g. 2.4.1" oninput="chk3()"/></div>
+                  <div><label class="form-label">Version code (numeric)</label><input class="form-input" id="vc" placeholder="e.g. 10401" oninput="chk3()"/></div>
+                </div>
+                <div class="form-row"><label class="form-label">Minimum supported version (below this = blocked)</label><input class="form-input" id="vm" placeholder="e.g. 2.0.0" oninput="chk3()"/></div>
+                <div class="form-row"><label class="form-label">Release notes</label><textarea class="form-input" rows="3" style="resize:none;line-height:1.5" id="rn" placeholder="What changed in this version?"></textarea></div>
+                <div class="nav-row"><button class="btn" onclick="uBack()">← Back</button><button class="btn btn-primary" id="b2" onclick="uNext()" disabled>Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div id="us3" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">4</div><span class="card-title">Update rules</span></div>
+              <div class="upload-body">
+                <div class="alert alert-danger" id="mw" style="display:none"><strong>Warning:</strong> Mandatory updates will block terminals below the minimum version from processing payments until they update.</div>
+                <div class="toggle-row" onclick="togM()">
+                  <div class="tog" id="tm"><div class="tok"></div></div>
+                  <div><div style="font-size:12px;font-weight:600;color:var(--text)">Mandatory update</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Terminals below minimum are blocked until they install this</div></div>
+                </div>
+                <div class="toggle-row" onclick="togS()">
+                  <div class="tog on" id="ts"><div class="tok"></div></div>
+                  <div><div style="font-size:12px;font-weight:600;color:var(--text)">Staged rollout</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Release in waves — pilot first, then broader groups</div></div>
+                </div>
+                <div id="wc" style="padding:12px 14px;background:var(--bg);border-radius:var(--radius);margin-bottom:12px">
+                  <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Wave sizes</div>
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11px">
+                    <span style="width:52px;color:var(--muted)">Wave 1</span>
+                    <input type="range" min="1" max="30" value="10" step="1" style="flex:1" oninput="document.getElementById('w1v').textContent=this.value+'%'">
+                    <span id="w1v" style="width:32px;text-align:right;font-weight:600">10%</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11px">
+                    <span style="width:52px;color:var(--muted)">Wave 2</span>
+                    <input type="range" min="10" max="60" value="30" step="1" style="flex:1" oninput="document.getElementById('w2v').textContent=this.value+'%'">
+                    <span id="w2v" style="width:32px;text-align:right;font-weight:600">30%</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;font-size:11px">
+                    <span style="width:52px;color:var(--muted)">Wave 3</span>
+                    <span style="flex:1;color:var(--hint)">Remaining terminals</span>
+                    <span style="width:32px;text-align:right;font-weight:600">100%</span>
+                  </div>
+                </div>
+                <div class="nav-row"><button class="btn" onclick="uBack()">← Back</button><button class="btn btn-primary" onclick="uNext()">Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div id="us4" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">5</div><span class="card-title">Review before publishing</span></div>
+              <div class="upload-body">
+                <div class="tip-box">Double-check everything. Wave 1 terminals will receive this on their next check-in.</div>
+                <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">File</div>
+                <div class="review-row"><span class="rl">Filename</span><span class="rv">pos-core-v2.4.1.apk</span></div>
+                <div class="review-row"><span class="rl">Size</span><span class="rv plain">48.3 MB</span></div>
+                <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">Version</div>
+                <div class="review-row"><span class="rl">Application</span><span class="rv plain" id="rv-app">—</span></div>
+                <div class="review-row"><span class="rl">Version name</span><span class="rv" id="rv-vn">—</span></div>
+                <div class="review-row"><span class="rl">Version code</span><span class="rv" id="rv-vc">—</span></div>
+                <div class="review-row"><span class="rl">Min supported</span><span class="rv" id="rv-vm">—</span></div>
+                <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">Rules</div>
+                <div class="review-row"><span class="rl">Update type</span><span id="rv-mand"></span></div>
+                <div class="review-row"><span class="rl">Rollout</span><span class="rv plain" id="rv-staged">—</span></div>
+                <div class="nav-row"><button class="btn" onclick="uBack()">← Back</button><button class="btn btn-primary" onclick="uPublish()">Publish version</button></div>
+              </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div id="us5" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge" id="pub-badge" style="background:var(--teal)">6</div><span class="card-title" id="pub-title">Publishing…</span></div>
+              <div class="upload-body">
+                <div id="pub-progress">
+                  <div class="progress-track"><div class="progress-fill" id="pbar" style="width:0%"></div></div>
+                  <div style="font-size:10px;color:var(--hint);margin-bottom:14px" id="pct">0%</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:2;color:var(--muted)" id="log">
+                    <div id="lg0" style="opacity:.25">Uploading file to storage…</div>
+                    <div id="lg1" style="opacity:.25">Generating SHA256 checksum…</div>
+                    <div id="lg2" style="opacity:.25">Creating signed download URL…</div>
+                    <div id="lg3" style="opacity:.25">Saving version to database…</div>
+                    <div id="lg4" style="opacity:.25">Deprecating previous version…</div>
+                    <div id="lg5" style="opacity:.25">Activating wave 1 rollout…</div>
+                  </div>
+                </div>
+                <div id="pub-done" style="display:none;text-align:center;padding:16px 0">
+                  <div class="success-circle">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <div style="font-size:15px;font-weight:600;margin-bottom:6px">Version published</div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:20px">Wave 1 terminals will receive this update on their next check-in.</div>
+                  <div style="display:flex;gap:10px;justify-content:center">
+                    <button class="btn" onclick="show('rollout',document.querySelectorAll('.nav-item')[6])">View rollout →</button>
+                    <button class="btn btn-primary" onclick="show('dashboard',document.querySelectorAll('.nav-item')[0])">Back to dashboard →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- TERMINALS -->
+      <div class="screen" id="screen-terminals">
+        <div class="stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">1,847</div></div>
+          <div class="stat-card"><div class="stat-label">Up to date</div><div class="stat-value" style="color:var(--teal)">1,681</div></div>
+          <div class="stat-card"><div class="stat-label">Blocked</div><div class="stat-value" style="color:var(--red)">23</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Terminal status</span><button class="btn">Manage buckets</button></div>
+          <div class="card-body" style="padding:0 18px">
+            <table>
+              <tr><th>Terminal ID</th><th>Serial</th><th>POS Core</th><th>Status</th><th>Last seen</th><th>Bucket</th></tr>
+              <tr><td class="mono" style="font-size:11px">T-00291</td><td class="mono" style="font-size:11px;color:var(--hint)">SN-48291</td><td><span class="version-chip chip-latest">v2.4.0</span></td><td><span class="dot dot-green"></span><span>Online</span></td><td style="color:var(--hint)">2 min ago</td><td><span class="badge badge-purple">Pilot</span></td></tr>
+              <tr><td class="mono" style="font-size:11px">T-00452</td><td class="mono" style="font-size:11px;color:var(--hint)">SN-10034</td><td><span class="version-chip chip-latest">v2.3.1</span></td><td><span class="dot dot-green"></span><span>Online</span></td><td style="color:var(--hint)">8 min ago</td><td><span class="badge badge-gray">General</span></td></tr>
+              <tr><td class="mono" style="font-size:11px">T-00601</td><td class="mono" style="font-size:11px;color:var(--hint)">SN-77201</td><td><span class="version-chip chip-old">v2.2.0</span></td><td><span class="dot dot-amber"></span><span>Update pending</span></td><td style="color:var(--hint)">1 hr ago</td><td><span class="badge badge-gray">General</span></td></tr>
+              <tr><td class="mono" style="font-size:11px">T-00847</td><td class="mono" style="font-size:11px;color:var(--hint)">SN-30912</td><td><span class="version-chip chip-blocked">v1.0.0</span></td><td><span class="dot dot-red"></span><span style="color:var(--red)">Blocked</span></td><td style="color:var(--hint)">5 min ago</td><td><span class="badge badge-gray">General</span></td></tr>
+              <tr><td class="mono" style="font-size:11px">T-01102</td><td class="mono" style="font-size:11px;color:var(--hint)">SN-55001</td><td><span class="version-chip chip-latest">v2.4.0</span></td><td><span class="dot dot-amber"></span><span>Offline</span></td><td style="color:var(--hint)">3 days ago</td><td><span class="badge badge-purple">Pilot</span></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEY EXCHANGE -->
+      <div class="screen" id="screen-keyexchange">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Terminal check-in request</span><span class="badge badge-gray">JWT auth</span></div>
+            <div class="card-body">
+              <div class="code-block">
+                <div><span class="k">POST</span> /api/v1/key-exchange</div>
+                <div style="margin-top:6px">{</div>
+                <div>&nbsp;&nbsp;<span class="k">"terminalId"</span>: <span class="v">"T-00847"</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"serialNumber"</span>: <span class="v">"SN-30912"</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"apps"</span>: [{</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"packageName"</span>: <span class="v">"com.company.pos"</span>,</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"versionCode"</span>: <span class="v">10000</span></div>
+                <div>&nbsp;&nbsp;}]</div>
+                <div>}</div>
+              </div>
+              <div style="margin-top:14px">
+                <div class="flow-step"><div class="step-num done">✓</div><div><div class="step-title">JWT verified</div><div class="step-desc">Terminal identity confirmed</div></div></div>
+                <div class="flow-step"><div class="step-num done">✓</div><div><div class="step-title">Bucket checked</div><div class="step-desc">No specific bucket — use general rules</div></div></div>
+                <div class="flow-step"><div class="step-num danger">!</div><div><div class="step-title">Version 1.0.0 detected</div><div class="step-desc">Below minimum v2.0.0 — mandatory update</div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">System response</span><span class="badge badge-red">Mandatory update</span></div>
+            <div class="card-body">
+              <div class="code-block">
+                <div>{</div>
+                <div>&nbsp;&nbsp;<span class="k">"updateRequired"</span>: <span class="err">true</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"isMandatory"</span>: <span class="err">true</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"versionCode"</span>: <span class="v">10400</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"versionName"</span>: <span class="v">"2.4.0"</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"downloadUrl"</span>: <span class="v">"https://cdn…"</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"checksum"</span>: <span class="v">"sha256:a4f9…"</span>,</div>
+                <div>&nbsp;&nbsp;<span class="k">"expiresAt"</span>: <span class="v">"2026-04-09T18:00Z"</span></div>
+                <div>}</div>
+              </div>
+              <div class="alert alert-danger" style="margin-top:14px"><strong>T-00847 is blocked.</strong> Transactions disabled until APK v2.4.0 is installed.</div>
+              <div style="margin-top:12px">
+                <div class="detail-row"><span class="dl">Running</span><span class="dv mono" style="font-size:11px">v1.0.0 (10000)</span></div>
+                <div class="detail-row"><span class="dl">Minimum required</span><span class="dv mono" style="font-size:11px">v2.0.0 (10200)</span></div>
+                <div class="detail-row"><span class="dl">Target</span><span class="dv mono" style="font-size:11px">v2.4.0 (10400)</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROLLOUT -->
+      <div class="screen" id="screen-rollout">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><span class="card-title">Rollout — POS Core v2.4.0</span><span class="badge badge-purple">Wave 1 active</span></div>
+          <div class="card-body">
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <div class="wave-card active-wave">
+                <div style="font-size:10px;font-weight:600;color:var(--purple);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Wave 1 — Pilot</div>
+                <div style="font-size:22px;font-weight:600;color:var(--purple-dark)">180</div>
+                <div style="font-size:10px;color:var(--purple);margin-bottom:10px">of 180 targeted</div>
+                <div class="progress-track"><div class="progress-fill" style="width:72%"></div></div>
+                <div style="font-size:10px;color:var(--purple);margin-top:4px">72% installed</div>
+              </div>
+              <div class="wave-card">
+                <div style="font-size:10px;font-weight:600;color:var(--hint);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Wave 2 — 30%</div>
+                <div style="font-size:22px;font-weight:600;color:var(--hint)">554</div>
+                <div style="font-size:10px;color:var(--hint);margin-bottom:10px">Waiting for wave 1</div>
+                <div class="progress-track"><div class="progress-fill" style="width:0%;background:var(--border-mid)"></div></div>
+                <div style="font-size:10px;color:var(--hint);margin-top:4px">Not started</div>
+              </div>
+              <div class="wave-card">
+                <div style="font-size:10px;font-weight:600;color:var(--hint);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Wave 3 — Full</div>
+                <div style="font-size:22px;font-weight:600;color:var(--hint)">1,113</div>
+                <div style="font-size:10px;color:var(--hint);margin-bottom:10px">Waiting for wave 2</div>
+                <div class="progress-track"><div class="progress-fill" style="width:0%;background:var(--border-mid)"></div></div>
+                <div style="font-size:10px;color:var(--hint);margin-top:4px">Not started</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-primary">Promote to wave 2 →</button>
+              <button class="btn" style="color:var(--red);border-color:var(--border-mid)">Rollback wave 1</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Wave 1 install log</span></div>
+          <div class="card-body" style="padding:0 18px">
+            <table>
+              <tr><th>Terminal</th><th>Status</th><th>Time</th><th>Checksum</th></tr>
+              <tr><td class="mono" style="font-size:11px">T-00291</td><td><span class="badge badge-teal">Installed</span></td><td style="color:var(--hint)">14 min ago</td><td class="mono" style="font-size:10px;color:var(--teal)">✓ matched</td></tr>
+              <tr><td class="mono" style="font-size:11px">T-00104</td><td><span class="badge badge-teal">Installed</span></td><td style="color:var(--hint)">22 min ago</td><td class="mono" style="font-size:10px;color:var(--teal)">✓ matched</td></tr>
+              <tr><td class="mono" style="font-size:11px">T-01102</td><td><span class="badge badge-amber">Downloading</span></td><td style="color:var(--hint)">In progress</td><td class="mono" style="font-size:10px;color:var(--hint)">Pending</td></tr>
+              <tr><td class="mono" style="font-size:11px">T-00872</td><td><span class="badge badge-gray">Pending</span></td><td style="color:var(--hint)">Waiting</td><td class="mono" style="font-size:10px;color:var(--hint)">—</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECURITY -->
+      <div class="screen" id="screen-security">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Security layers</span></div>
+            <div class="card-body">
+              <div class="security-layer" style="background:var(--purple-light);border-color:var(--purple-mid)">
+                <div class="sec-icon" style="background:#CECBF6"><svg width="16" height="16" viewBox="0 0 16 16" fill="var(--purple-dark)"><circle cx="8" cy="6" r="2.5"/><path d="M3 13c0-2.8 2.2-5 5-5s5 2.2 5 5"/></svg></div>
+                <div><div class="sec-title">Layer 1 — Authentication</div><div class="sec-desc">Every terminal presents a JWT token before any request is processed. No token, no access.</div></div>
+              </div>
+              <div class="security-layer" style="background:var(--amber-light)">
+                <div class="sec-icon" style="background:#FAC775"><svg width="16" height="16" viewBox="0 0 16 16" fill="#633806"><path d="M8 1L2 4v4c0 3.3 2.5 6.4 6 7 3.5-.6 6-3.7 6-7V4L8 1z"/></svg></div>
+                <div><div class="sec-title">Layer 2 — Version enforcement</div><div class="sec-desc">Terminals below the minimum version are blocked. Mandatory updates cannot be bypassed.</div></div>
+              </div>
+              <div class="security-layer" style="background:var(--teal-light)">
+                <div class="sec-icon" style="background:#9FE1CB"><svg width="16" height="16" viewBox="0 0 16 16" fill="#085041"><path d="M8 1l4 4H9v5H7V5H4L8 1zM2 12h12v2H2v-2z"/></svg></div>
+                <div><div class="sec-title">Layer 3 — Signed download URL</div><div class="sec-desc">APK links are time-limited (1 hour). Expired or reused links are rejected by the CDN.</div></div>
+              </div>
+              <div class="security-layer" style="background:var(--red-light)">
+                <div class="sec-icon" style="background:#F7C1C1"><svg width="16" height="16" viewBox="0 0 16 16" fill="#791F1F"><path d="M8 1l4 4-4 4-4-4 4-4zM1 9l4-4 3 3-4 4-3-3zM15 9l-4-4-3 3 4 4 3-3z"/></svg></div>
+                <div><div class="sec-title">Layer 4 — Checksum verification</div><div class="sec-desc">Terminal computes SHA256 of the downloaded file. Any mismatch = abort install.</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Storage options</span></div>
+            <div class="card-body">
+              <div style="border:1.5px solid var(--purple);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span class="badge badge-purple">Recommended</span>
+                  <span style="font-size:13px;font-weight:600">Azure Blob + CDN</span>
+                </div>
+                <div class="detail-row"><span class="dl">Auth method</span><span class="dv">SAS tokens</span></div>
+                <div class="detail-row"><span class="dl">URL expiry</span><span class="dv">1 hour</span></div>
+                <div class="detail-row"><span class="dl">CDN caching</span><span class="dv">Enabled</span></div>
+              </div>
+              <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:12px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:8px">Google Cloud Storage</div>
+                <div class="detail-row"><span class="dl">Auth method</span><span class="dv">Signed URLs</span></div>
+                <div class="detail-row"><span class="dl">URL expiry</span><span class="dv">Configurable</span></div>
+              </div>
+              <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg)">
+                <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px">Internal server hosting</div>
+                <div style="font-size:11px;color:var(--hint)">Not recommended — bandwidth limits, downtime risk, no CDN scalability.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REGISTER APP -->
+      <div class="screen" id="screen-register">
+        <div style="max-width:620px">
+          <div class="stepper" id="reg-stepper">
+            <div class="pip-wrap"><div class="pip active" id="rpip0">1</div><div class="pip-txt active" id="rlbl0">App info</div></div>
+            <div class="pip-line" id="rline0"></div>
+            <div class="pip-wrap"><div class="pip" id="rpip1">2</div><div class="pip-txt" id="rlbl1">Category</div></div>
+            <div class="pip-line" id="rline1"></div>
+            <div class="pip-wrap"><div class="pip" id="rpip2">3</div><div class="pip-txt" id="rlbl2">Settings</div></div>
+            <div class="pip-line" id="rline2"></div>
+            <div class="pip-wrap"><div class="pip" id="rpip3">4</div><div class="pip-txt" id="rlbl3">Review</div></div>
+            <div class="pip-line" id="rline3"></div>
+            <div class="pip-wrap"><div class="pip" id="rpip4">5</div><div class="pip-txt" id="rlbl4">Done</div></div>
+          </div>
+
+          <div class="upload-panel">
+
+            <!-- Reg Step 1: App info -->
+            <div id="rs0">
+              <div class="upload-panel-hdr"><div class="step-badge">1</div><span class="card-title">App information</span></div>
+              <div class="upload-body">
+                <div class="tip-box"><strong>Package name</strong> is the permanent, unique identifier for this app. It cannot be changed after registration — choose carefully.</div>
+                <div class="form-row">
+                  <label class="form-label">App name (display label)</label>
+                  <input class="form-input" id="r-name" placeholder="e.g. POS Core" oninput="rChk1()"/>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">Package name (unique identifier)</label>
+                  <input class="form-input" id="r-pkg" placeholder="e.g. com.company.poscore" oninput="rChk1()" style="font-family:'IBM Plex Mono',monospace;font-size:12px"/>
+                  <div style="font-size:10px;color:var(--hint);margin-top:4px">Use reverse domain format. Lowercase only, no spaces.</div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">Description (optional)</label>
+                  <textarea class="form-input" id="r-desc" rows="2" style="resize:none;line-height:1.5" placeholder="What does this app do?"></textarea>
+                </div>
+                <div class="nav-row"><span style="font-size:11px;color:var(--hint)">Step 1 of 5</span><button class="btn btn-primary" id="rb0" onclick="rNext()" disabled>Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Reg Step 2: Category -->
+            <div id="rs1" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">2</div><span class="card-title">Category</span></div>
+              <div class="upload-body">
+                <div class="tip-box"><strong>Category</strong> groups apps for filtering and reporting. It also helps the system apply the right rollout defaults for your fleet.</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px" id="cat-grid">
+                  <div class="cat-option" data-val="core" onclick="selectCat(this)" style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;cursor:pointer;transition:all .15s">
+                    <div style="width:28px;height:28px;border-radius:6px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;margin-bottom:8px"><svg width="14" height="14" viewBox="0 0 16 16" fill="var(--purple)"><rect x="2" y="2" width="12" height="12" rx="2"/></svg></div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Core POS</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">Payment processing, core UI</div>
+                  </div>
+                  <div class="cat-option" data-val="peripheral" onclick="selectCat(this)" style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;cursor:pointer;transition:all .15s">
+                    <div style="width:28px;height:28px;border-radius:6px;background:var(--amber-light);display:flex;align-items:center;justify-content:center;margin-bottom:8px"><svg width="14" height="14" viewBox="0 0 16 16" fill="var(--amber)"><path d="M8 2l1.8 3.6L14 6.4l-3 2.9.7 4.1L8 11.4l-3.7 1.9.7-4.1-3-2.9 4.2-.8z"/></svg></div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Peripheral service</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">Printers, scanners, displays</div>
+                  </div>
+                  <div class="cat-option" data-val="firmware" onclick="selectCat(this)" style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;cursor:pointer;transition:all .15s">
+                    <div style="width:28px;height:28px;border-radius:6px;background:var(--green-light);display:flex;align-items:center;justify-content:center;margin-bottom:8px"><svg width="14" height="14" viewBox="0 0 16 16" fill="var(--green)"><path d="M4 2h8l2 4-6 8-6-8z"/></svg></div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Firmware companion</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">Low-level hardware support</div>
+                  </div>
+                  <div class="cat-option" data-val="support" onclick="selectCat(this)" style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;cursor:pointer;transition:all .15s">
+                    <div style="width:28px;height:28px;border-radius:6px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;margin-bottom:8px"><svg width="14" height="14" viewBox="0 0 16 16" fill="var(--teal)"><circle cx="8" cy="8" r="5"/></svg></div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Support app</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">Diagnostics, remote assist</div>
+                  </div>
+                </div>
+                <div class="nav-row"><button class="btn" onclick="rBack()">← Back</button><button class="btn btn-primary" id="rb1" onclick="rNext()" disabled>Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Reg Step 3: Settings -->
+            <div id="rs2" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">3</div><span class="card-title">Default settings</span></div>
+              <div class="upload-body">
+                <div class="tip-box">These are defaults for every version you upload under this app. You can override them per version when uploading.</div>
+                <div class="toggle-row" onclick="rTogM()">
+                  <div class="tog" id="r-tm"><div class="tok"></div></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Mandatory updates by default</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">New versions will block terminals below minimum until updated</div>
+                  </div>
+                </div>
+                <div class="toggle-row" onclick="rTogS()">
+                  <div class="tog on" id="r-ts"><div class="tok"></div></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text)">Staged rollout by default</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">Always use wave-based rollout for new versions of this app</div>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:6px">
+                  <label class="form-label">Applies to terminal count (estimated)</label>
+                  <input class="form-input" id="r-count" placeholder="e.g. 1847" type="number"/>
+                  <div style="font-size:10px;color:var(--hint);margin-top:4px">Used for rollout wave size calculations. You can update this later.</div>
+                </div>
+                <div class="nav-row"><button class="btn" onclick="rBack()">← Back</button><button class="btn btn-primary" onclick="rNext()">Continue →</button></div>
+              </div>
+            </div>
+
+            <!-- Reg Step 4: Review -->
+            <div id="rs3" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge">4</div><span class="card-title">Review before registering</span></div>
+              <div class="upload-body">
+                <div class="tip-box">Once registered, the <strong>package name cannot be changed</strong>. Everything else can be edited later.</div>
+                <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">App identity</div>
+                <div class="review-row"><span class="rl">App name</span><span class="rv plain" id="rr-name">—</span></div>
+                <div class="review-row"><span class="rl">Package name</span><span class="rv" id="rr-pkg">—</span></div>
+                <div class="review-row"><span class="rl">Category</span><span id="rr-cat"></span></div>
+                <div style="font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">Defaults</div>
+                <div class="review-row"><span class="rl">Update type</span><span id="rr-mand"></span></div>
+                <div class="review-row"><span class="rl">Rollout style</span><span class="rv plain" id="rr-staged">—</span></div>
+                <div class="nav-row"><button class="btn" onclick="rBack()">← Back</button><button class="btn btn-primary" onclick="rRegister()">Register app</button></div>
+              </div>
+            </div>
+
+            <!-- Reg Step 5: Done -->
+            <div id="rs4" style="display:none">
+              <div class="upload-panel-hdr"><div class="step-badge" style="background:var(--teal)">5</div><span class="card-title">App registered</span></div>
+              <div class="upload-body" style="text-align:center;padding:28px 20px">
+                <div class="success-circle">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div style="font-size:15px;font-weight:600;margin-bottom:6px" id="rr-done-name">App registered</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:6px" id="rr-done-pkg"></div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:24px">The app is now in your registry. Upload your first APK version to make it available to terminals.</div>
+                <div style="display:flex;gap:10px;justify-content:center">
+                  <button class="btn" onclick="show('apps',document.querySelectorAll('.nav-item')[2])">View registry →</button>
+                  <button class="btn btn-primary" onclick="show('upload',document.querySelectorAll('.nav-item')[3])">Upload first version →</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const titles={dashboard:'Dashboard',apps:'App registry',upload:'Upload version',register:'Register app',terminals:'Terminals',keyexchange:'Key exchange',rollout:'Rollout',security:'Security'};
+function show(id,navEl){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  document.getElementById('topbar-title').textContent=titles[id]||id;
+}
+
+let uStep=0;
+const isMand={v:false},isStaged={v:true};
+
+function uShowStep(n){
+  for(let i=0;i<6;i++){
+    const s=document.getElementById('us'+i);
+    if(s) s.style.display=i===n?'block':'none';
+    const pip=document.getElementById('pip'+i);
+    const lbl=document.getElementById('lbl'+i);
+    if(!pip) continue;
+    pip.classList.remove('active','done');
+    lbl.classList.remove('active','done');
+    if(i<n){pip.classList.add('done');pip.textContent='✓';lbl.classList.add('done');}
+    else if(i===n){pip.classList.add('active');pip.textContent=i+1;lbl.classList.add('active');}
+    else pip.textContent=i+1;
+    const line=document.getElementById('line'+i);
+    if(line) line.classList.toggle('done',i<n);
+  }
+  uStep=n;
+  if(n===4) fillReview();
+}
+
+function uNext(){uShowStep(uStep+1);}
+function uBack(){uShowStep(uStep-1);}
+
+function simDrop(){
+  const dz=document.getElementById('dz');
+  dz.classList.add('ready');
+  document.getElementById('dz-icon').style.background='var(--teal-light)';
+  document.getElementById('dz-icon').innerHTML='<svg width="18" height="18" viewBox="0 0 16 16" fill="var(--teal)"><path d="M3 2h7l4 4v8H3V2zm7 0v4h4"/></svg>';
+  document.getElementById('dz-title').textContent='pos-core-v2.4.1.apk';
+  document.getElementById('dz-sub').textContent='48.3 MB · ready to upload';
+  document.getElementById('file-ready').style.display='block';
+  document.getElementById('b0').disabled=false;
+}
+
+function chk2(){
+  const a=document.getElementById('app-sel').value;
+  const p=document.getElementById('pkg').value.trim();
+  document.getElementById('b1').disabled=!(a||p.length>3);
+}
+
+function chk3(){
+  const vn=document.getElementById('vn').value.trim();
+  const vc=document.getElementById('vc').value.trim();
+  const vm=document.getElementById('vm').value.trim();
+  document.getElementById('b2').disabled=!(vn&&vc&&vm);
+}
+
+function togM(){
+  isMand.v=!isMand.v;
+  document.getElementById('tm').classList.toggle('on',isMand.v);
+  document.getElementById('mw').style.display=isMand.v?'block':'none';
+}
+
+function togS(){
+  isStaged.v=!isStaged.v;
+  document.getElementById('ts').classList.toggle('on',isStaged.v);
+  document.getElementById('wc').style.display=isStaged.v?'block':'none';
+}
+
+function fillReview(){
+  const sel=document.getElementById('app-sel');
+  const appLabel=sel.value?sel.options[sel.selectedIndex].text.split('·')[0].trim():(document.getElementById('pkg').value||'—');
+  document.getElementById('rv-app').textContent=appLabel;
+  document.getElementById('rv-vn').textContent=document.getElementById('vn').value||'—';
+  document.getElementById('rv-vc').textContent=document.getElementById('vc').value||'—';
+  document.getElementById('rv-vm').textContent=document.getElementById('vm').value||'—';
+  const me=document.getElementById('rv-mand');
+  me.innerHTML=isMand.v?'<span class="badge badge-red">Mandatory</span>':'<span class="badge badge-amber">Optional</span>';
+  document.getElementById('rv-staged').textContent=isStaged.v?'Staged — 3 waves':'All terminals at once';
+}
+
+function uPublish(){
+  uShowStep(5);
+  const steps=[
+    {id:'lg0',pct:18,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> File uploaded to Azure Blob Storage'},
+    {id:'lg1',pct:38,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> Checksum: sha256:a4f9b2c1...'},
+    {id:'lg2',pct:56,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> Signed URL created (expires 1h)'},
+    {id:'lg3',pct:72,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> Version saved — ID: ver_20260412_241'},
+    {id:'lg4',pct:86,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> v2.4.0 marked deprecated'},
+    {id:'lg5',pct:100,txt:'<span style="color:#5DCAA5;font-weight:600">✓</span> Wave 1 rollout active — 185 terminals'}
+  ];
+  let i=0;
+  function tick(){
+    if(i>=steps.length){
+      setTimeout(()=>{
+        document.getElementById('pub-progress').style.display='none';
+        document.getElementById('pub-done').style.display='block';
+        document.getElementById('pub-title').textContent='Published successfully';
+      },500);
+      return;
+    }
+    const s=steps[i];
+    document.getElementById('pbar').style.width=s.pct+'%';
+    document.getElementById('pct').textContent=s.pct+'%';
+    const el=document.getElementById(s.id);
+    el.style.opacity='1';
+    el.innerHTML=s.txt;
+    i++;
+    setTimeout(tick,550);
+  }
+  setTimeout(tick,300);
+}
+
+let rStep=0;
+const rIsMand={v:false},rIsStaged={v:true},rCat={v:''};
+
+function rShowStep(n){
+  for(let i=0;i<5;i++){
+    const s=document.getElementById('rs'+i);
+    if(s) s.style.display=i===n?'block':'none';
+    const pip=document.getElementById('rpip'+i);
+    const lbl=document.getElementById('rlbl'+i);
+    if(!pip) continue;
+    pip.classList.remove('active','done');
+    lbl.classList.remove('active','done');
+    if(i<n){pip.classList.add('done');pip.textContent='✓';lbl.classList.add('done');}
+    else if(i===n){pip.classList.add('active');pip.textContent=i+1;lbl.classList.add('active');}
+    else pip.textContent=i+1;
+    const line=document.getElementById('rline'+i);
+    if(line) line.classList.toggle('done',i<n);
+  }
+  rStep=n;
+  if(n===3) rFillReview();
+}
+
+function rNext(){rShowStep(rStep+1);}
+function rBack(){rShowStep(rStep-1);}
+
+function rChk1(){
+  const name=document.getElementById('r-name').value.trim();
+  const pkg=document.getElementById('r-pkg').value.trim();
+  document.getElementById('rb0').disabled=!(name&&pkg.length>4);
+}
+
+function selectCat(el){
+  document.querySelectorAll('.cat-option').forEach(o=>{
+    o.style.border='1px solid var(--border)';
+    o.style.background='';
+  });
+  el.style.border='1.5px solid var(--purple)';
+  el.style.background='var(--purple-light)';
+  rCat.v=el.dataset.val;
+  document.getElementById('rb1').disabled=false;
+}
+
+function rTogM(){
+  rIsMand.v=!rIsMand.v;
+  document.getElementById('r-tm').classList.toggle('on',rIsMand.v);
+}
+
+function rTogS(){
+  rIsStaged.v=!rIsStaged.v;
+  document.getElementById('r-ts').classList.toggle('on',rIsStaged.v);
+}
+
+function rFillReview(){
+  document.getElementById('rr-name').textContent=document.getElementById('r-name').value||'—';
+  document.getElementById('rr-pkg').textContent=document.getElementById('r-pkg').value||'—';
+  const catLabels={core:'Core POS',peripheral:'Peripheral service',firmware:'Firmware companion',support:'Support app'};
+  const catColors={core:'badge-purple',peripheral:'badge-amber',firmware:'badge-green',support:'badge-teal'};
+  document.getElementById('rr-cat').innerHTML=rCat.v?`<span class="badge ${catColors[rCat.v]}">${catLabels[rCat.v]}</span>`:'—';
+  document.getElementById('rr-mand').innerHTML=rIsMand.v?'<span class="badge badge-red">Mandatory</span>':'<span class="badge badge-amber">Optional</span>';
+  document.getElementById('rr-staged').textContent=rIsStaged.v?'Staged — 3 waves':'All terminals at once';
+}
+
+function rRegister(){
+  rShowStep(4);
+  const name=document.getElementById('r-name').value||'New App';
+  const pkg=document.getElementById('r-pkg').value||'com.company.app';
+  document.getElementById('rr-done-name').textContent=name+' registered';
+  document.getElementById('rr-done-pkg').textContent=pkg;
+}
+</script>
+</body>
+</html>
